@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>割り勘計算ツール</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", "Hiragino Sans", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f7f7f7;
+      color: #222;
+    }
+    header {
+      background: #0f6adb;
+      color: #fff;
+      padding: 16px 20px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.2px;
+    }
+    main {
+      max-width: 960px;
+      margin: 24px auto 60px;
+      padding: 0 16px;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    section h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      color: #0f2b57;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 13px;
+      color: #444;
+      gap: 4px;
+      min-width: 160px;
+    }
+    input, select, button {
+      font: inherit;
+    }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid #cfd7e3;
+      border-radius: 6px;
+      min-width: 0;
+      background: #fff;
+    }
+    input:focus, select:focus {
+      outline: 2px solid #0f6adb22;
+      border-color: #0f6adb;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #0f6adb;
+      background: #0f6adb;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.05s ease, box-shadow 0.1s ease;
+    }
+    button.secondary {
+      background: #fff;
+      color: #0f2b57;
+      border-color: #cfd7e3;
+    }
+    button:active {
+      transform: translateY(1px);
+      box-shadow: inset 0 1px 1px rgba(0,0,0,0.08);
+    }
+    ul {
+      padding-left: 18px;
+      margin: 6px 0 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e5e5;
+      padding: 8px 6px;
+      text-align: left;
+    }
+    th {
+      background: #f2f6ff;
+      font-weight: 600;
+      color: #0f2b57;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #0f2b57;
+      font-size: 12px;
+      border: 1px solid #d7e4ff;
+    }
+    .error {
+      color: #b00020;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px 12px;
+    }
+    .muted {
+      color: #666;
+      font-size: 13px;
+    }
+    @media (max-width: 640px) {
+      .row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>割り勘計算ツール</h1>
+  </header>
+  <main>
+    <section>
+      <h2>1. プロジェクト情報</h2>
+      <div class="row">
+        <label>
+          日付
+          <input type="date" id="project-date">
+        </label>
+        <label style="flex:1;">
+          プロジェクト名
+          <input type="text" id="project-name" placeholder="例: 送別会">
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. 参加者を追加（最大10人）</h2>
+      <div class="row">
+        <label style="flex:1;">
+          名前
+          <input type="text" id="participant-name" placeholder="例: たろう">
+        </label>
+        <button id="add-participant">参加者を追加</button>
+      </div>
+      <div id="participant-error" class="error" aria-live="polite"></div>
+      <div id="participants-list" class="muted">まだ参加者が登録されていません。</div>
+    </section>
+
+    <section>
+      <h2>3. 明細を追加</h2>
+      <div class="row">
+        <label style="min-width:180px;">
+          支払者
+          <select id="payer-select">
+            <option value="">参加者を先に追加してください</option>
+          </select>
+        </label>
+        <label style="flex:1; min-width:180px;">
+          店名
+          <input type="text" id="store-name" placeholder="例: 花子寿司">
+        </label>
+        <label style="flex:1; min-width:180px;">
+          アイテム
+          <input type="text" id="item-name" placeholder="例: コース料理">
+        </label>
+        <label style="min-width:140px;">
+          金額（円）
+          <input type="number" id="amount" min="1" step="1" placeholder="例: 12000">
+        </label>
+        <button id="add-expense">明細を追加</button>
+      </div>
+      <div id="expense-error" class="error" aria-live="polite"></div>
+      <div id="expenses-table" class="muted">明細はまだありません。</div>
+    </section>
+
+    <section>
+      <h2>4. 計算</h2>
+      <button id="calculate" style="width:100%; font-size:16px; padding:12px;">計算開始</button>
+      <div id="result-area" style="margin-top:14px;"></div>
+    </section>
+  </main>
+
+  <script>
+    // 状態
+    const participants = [];
+    const expenses = [];
+
+    // DOM取得
+    const participantInput = document.getElementById("participant-name");
+    const addParticipantBtn = document.getElementById("add-participant");
+    const participantListEl = document.getElementById("participants-list");
+    const participantErrorEl = document.getElementById("participant-error");
+    const payerSelect = document.getElementById("payer-select");
+
+    const storeInput = document.getElementById("store-name");
+    const itemInput = document.getElementById("item-name");
+    const amountInput = document.getElementById("amount");
+    const addExpenseBtn = document.getElementById("add-expense");
+    const expenseErrorEl = document.getElementById("expense-error");
+    const expensesTableEl = document.getElementById("expenses-table");
+
+    const calculateBtn = document.getElementById("calculate");
+    const resultArea = document.getElementById("result-area");
+
+    function renderParticipants() {
+      if (participants.length === 0) {
+        participantListEl.textContent = "まだ参加者が登録されていません。";
+        payerSelect.innerHTML = '<option value="">参加者を先に追加してください</option>';
+        return;
+      }
+      participantListEl.innerHTML = participants.map((p, idx) => 
+        `<span class="pill">${idx + 1}. ${p}</span>`).join(" ");
+
+      payerSelect.innerHTML = '<option value="">選択してください</option>' +
+        participants.map(p => `<option value="${p}">${p}</option>`).join("");
+    }
+
+    function renderExpenses() {
+      if (expenses.length === 0) {
+        expensesTableEl.textContent = "明細はまだありません。";
+        return;
+      }
+      const rows = expenses.map((e, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${e.payer}</td>
+          <td>${e.store}</td>
+          <td>${e.item}</td>
+          <td style="text-align:right;">${e.amount.toLocaleString()} 円</td>
+        </tr>
+      `).join("");
+      expensesTableEl.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>#</th><th>支払者</th><th>店名</th><th>アイテム</th><th style="text-align:right;">金額</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function showError(el, message) {
+      el.textContent = message;
+      if (message) {
+        setTimeout(() => { if (el.textContent === message) el.textContent = ""; }, 2500);
+      }
+    }
+
+    addParticipantBtn.addEventListener("click", () => {
+      const name = participantInput.value.trim();
+      if (!name) return showError(participantErrorEl, "名前を入力してください。");
+      if (participants.includes(name)) return showError(participantErrorEl, "同名の参加者がいます。別の名前にしてください。");
+      if (participants.length >= 10) return showError(participantErrorEl, "参加者は最大10人までです。");
+
+      participants.push(name);
+      participantInput.value = "";
+      showError(participantErrorEl, "");
+      renderParticipants();
+    });
+
+    addExpenseBtn.addEventListener("click", () => {
+      const payer = payerSelect.value;
+      const store = storeInput.value.trim();
+      const item = itemInput.value.trim();
+      const amount = Number(amountInput.value);
+
+      if (!participants.length) return showError(expenseErrorEl, "先に参加者を追加してください。");
+      if (!payer) return showError(expenseErrorEl, "支払者を選択してください。");
+      if (!store) return showError(expenseErrorEl, "店名を入力してください。");
+      if (!item) return showError(expenseErrorEl, "アイテム名を入力してください。");
+      if (!amount || amount <= 0) return showError(expenseErrorEl, "金額は1円以上の数値で入力してください。");
+
+      expenses.push({ payer, store, item, amount: Math.round(amount) });
+      storeInput.value = "";
+      itemInput.value = "";
+      amountInput.value = "";
+      showError(expenseErrorEl, "");
+      renderExpenses();
+    });
+
+    function calculateSettlement() {
+      if (participants.length < 1) {
+        resultArea.innerHTML = '<div class="error">参加者を追加してください。</div>';
+        return;
+      }
+      if (expenses.length < 1) {
+        resultArea.innerHTML = '<div class="error">明細を追加してください。</div>';
+        return;
+      }
+
+      const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+      const share = total / participants.length;
+
+      const paidMap = Object.fromEntries(participants.map(p => [p, 0]));
+      expenses.forEach(e => { paidMap[e.payer] += e.amount; });
+
+      const balances = participants.map(p => ({ name: p, balance: paidMap[p] - share }));
+      const receivers = balances.filter(b => b.balance > 0).sort((a,b) => a.balance - b.balance);
+      const payers = balances.filter(b => b.balance < 0).sort((a,b) => a.balance - b.balance);
+
+      const settlements = [];
+      // 貪欲に決済をマッチング
+      while (payers.length && receivers.length) {
+        const payer = payers.shift(); // 最もマイナスが大きい（昇順）
+        const receiver = receivers.pop(); // 最もプラスが大きい
+        const amount = Math.min(-payer.balance, receiver.balance);
+        settlements.push({ from: payer.name, to: receiver.name, amount: Math.round(amount) });
+        payer.balance += amount;
+        receiver.balance -= amount;
+        if (payer.balance < -0.5) payers.unshift(payer); // 未払いが残れば先頭に戻す
+        if (receiver.balance > 0.5) receivers.push(receiver); // 受取残があれば末尾に戻す
+      }
+
+      const perPersonRows = balances.map(b => `
+        <tr>
+          <td>${b.name}</td>
+          <td style="text-align:right;">${paidMap[b.name].toLocaleString()} 円</td>
+          <td style="text-align:right;">${Math.round(share).toLocaleString()} 円</td>
+          <td style="text-align:right; color:${b.balance >=0 ? '#0f6adb' : '#b00020'};">
+            ${Math.round(b.balance).toLocaleString()} 円
+          </td>
+        </tr>`).join("");
+
+      const settlementRows = settlements.length ? settlements.map((s, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${s.from}</td>
+          <td>→</td>
+          <td>${s.to}</td>
+          <td style="text-align:right;">${s.amount.toLocaleString()} 円</td>
+        </tr>
+      `).join("") : `<tr><td colspan="5">精算は必要ありません。</td></tr>`;
+
+      resultArea.innerHTML = `
+        <div class="grid-2">
+          <div><strong>総額</strong><div>${total.toLocaleString()} 円</div></div>
+          <div><strong>1人あたり</strong><div>${Math.round(share).toLocaleString()} 円</div></div>
+        </div>
+        <h3 style="margin-top:12px;">内訳</h3>
+        <table>
+          <thead>
+            <tr><th>名前</th><th style="text-align:right;">支払額</th><th style="text-align:right;">負担目安</th><th style="text-align:right;">差額</th></tr>
+          </thead>
+          <tbody>${perPersonRows}</tbody>
+        </table>
+        <h3 style="margin-top:12px;">精算結果</h3>
+        <table>
+          <thead>
+            <tr><th>#</th><th>支払う人</th><th></th><th>受け取る人</th><th style="text-align:right;">金額</th></tr>
+          </thead>
+          <tbody>${settlementRows}</tbody>
+        </table>
+      `;
+    }
+
+    calculateBtn.addEventListener("click", calculateSettlement);
+    renderParticipants();
+    renderExpenses();
+  </script>
+</body>
+</html>
